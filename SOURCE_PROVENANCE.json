@@ -1,5 +1,5 @@
 {
-  "exportedAtUtc": "2026-07-22T19:23:30Z",
+  "exportedAtUtc": "2026-07-22T19:28:11Z",
   "files": {
     ".github/workflows/ci.yml": "640f56ab6186f4471f5cf62b82de39af04744a6c6e8eb0e3596d33869a689774",
     ".github/workflows/release.yml": "0eda59feb4a9c0d8777880dc3d944ba218cef67dbe1a9c7960e6b2e9e8900fa0",
@@ -36,19 +36,19 @@
     "contracts/v1/schemas/speech-job-request.schema.json": "8768a01dc3fce96462ec928014e607802a37558ce0df09bff543c464fafd1962",
     "pyproject.toml": "a6c7a08dc0cda4a12dfff9d791218e2fa04a2b4d5f195e822b254f55db16744d",
     "requirements-dev.txt": "46f243b518f313e6a9cf81c2473cb093b5a3438da1409775e2484c4814c0a50e",
-    "src/lokobridge_client/__init__.py": "b49cebeebed3179d0629067748445c483202a9a83191c62feabf7b8a57941e0d",
+    "src/lokobridge_client/__init__.py": "63732da0813225b4f82eacaf34079db7b4be8ebda42d69f9b4b5183ee4027fce",
     "src/lokobridge_client/client.py": "5b51ae98593e9320e50a5262cf759706d315f1aff69767ac4c31d8d290a7bb0f",
     "src/lokobridge_client/models.py": "772dbba3229079264d3edd9307b1de3a5de6b8138b27daccdafe23eecc5921be",
-    "src/lokobridge_client/protocol-metadata.json": "c49ccddd9de74804215f19d8e265139d02429f6b712771493b6ae60683e95a04",
-    "src/lokobridge_client/py.typed": "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6",
+    "src/lokobridge_client/protocol-metadata.json": "2a7a08e49583fcc7a362326676adc0bc5315f4730893127f33794cbaf510c9ad",
+    "src/lokobridge_client/py.typed": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
     "tests/test_contract.py": "4ddda96fce88e158bfdb8806cb57ede2e232fcdacc3d3c75ace732baba9f1001",
     "tests/test_public_package.py": "d5d0f9924ef2afbd400c092e9215ad306ef99dc04752a824fbb90e01b6d833ec",
-    "tools/validate_contract.py": "944d027b7298dddb63265e7eb9479d1223bfe00589122ceed86120b01a5d32fc",
+    "tools/validate_contract.py": "ca3c8476992224aa1da74d34a522a6e984a7c1314420ecd0cbb645b4d836a203",
     "tools/verify_packages.py": "0c6fc8cdd8b70bca9992de161a61a74bba1f6fd5fd0661f0735cd1c0ee1b4b7c"
   },
   "packageName": "lokobridge-client",
   "packageVersion": "1.0.0",
   "schemaVersion": 1,
-  "sourceCommit": "05ed2398ea7050e76a11e8973cf5386c26d1048b",
+  "sourceCommit": "6a650cd43170c33a93277ff1a95dd4a957da23bc",
   "sourceRepository": "NovoLokoLabs/LokoBridge"
 }
