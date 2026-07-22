@@ -1,0 +1,10 @@
+{
+  "profileId": "default",
+  "displayName": "Default",
+  "language": "en",
+  "presetId": "af-heart",
+  "settings": {
+    "speed": 1.0,
+    "normalizeLoudness": true
+  }
+}

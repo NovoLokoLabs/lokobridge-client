@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NovoLokoLabs/LokoBridge/contracts/v1/schemas/cancellation.schema.json",
+  "title": "Cancellation response",
+  "type": "object",
+  "required": ["jobId", "accepted", "state"],
+  "properties": {
+    "jobId": { "type": "string", "minLength": 1 },
+    "accepted": { "type": "boolean" },
+    "state": { "type": "string", "enum": ["queued", "loading", "running", "completed", "failed", "cancelled", "expired"] }
+  },
+  "additionalProperties": true
+}

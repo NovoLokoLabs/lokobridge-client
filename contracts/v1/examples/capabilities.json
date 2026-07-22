@@ -1,0 +1,27 @@
+{
+  "protocolMajor": 1,
+  "protocolMinor": 0,
+  "capabilitiesRevision": 1,
+  "capabilities": [
+    "speech.generate@1",
+    "voice.clone.preset@1",
+    "voice.clone.reference@1",
+    "voice.preset.create@1",
+    "voice.preset.list@1",
+    "profile.current.read@1",
+    "languages.list@1",
+    "jobs.cancel@1",
+    "jobs.events.sse@1",
+    "audio.wav@1",
+    "loudness.normalize@1"
+  ],
+  "languages": [
+    { "code": "en", "displayName": "English" }
+  ],
+  "limits": {
+    "maximumTextLength": 20000,
+    "maximumReferenceUploadBytes": 52428800,
+    "supportedAudioMimeTypes": ["audio/wav", "audio/x-wav", "audio/flac", "audio/mpeg", "audio/ogg", "audio/webm"],
+    "jobRetentionSeconds": 1800
+  }
+}

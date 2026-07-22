@@ -1,0 +1,12 @@
+{
+  "clientName": "KokoLoko",
+  "clientVersion": "0.26.0",
+  "requestId": "request-speech-001",
+  "text": "Hello from LokoBridge.",
+  "language": "en",
+  "normalizeLoudness": true,
+  "voice": {
+    "kind": "preset",
+    "presetId": "af-heart"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NovoLokoLabs/LokoBridge/contracts/v1/schemas/job.schema.json",
+  "title": "LokoBridge job",
+  "type": "object",
+  "required": ["id", "requestId", "kind", "state", "createdAtUtc", "updatedAtUtc"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "requestId": { "type": "string", "minLength": 1 },
+    "kind": { "type": "string", "enum": ["speech", "preset"] },
+    "state": { "type": "string", "enum": ["queued", "loading", "running", "completed", "failed", "cancelled", "expired"] },
+    "createdAtUtc": { "type": "string", "format": "date-time" },
+    "updatedAtUtc": { "type": "string", "format": "date-time" },
+    "progress": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "audioAvailable": { "type": "boolean", "default": false },
+    "presetId": { "type": ["string", "null"] },
+    "error": { "$ref": "error.schema.json" }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools==83.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lokobridge-client"
+version = "1.0.0"
+description = "Dependency-free Python client for the local LokoBridge protocol v1.0"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "LicenseRef-Proprietary"
+license-files = ["LICENSE"]
+authors = [{ name = "NovoLokoLabs" }]
+keywords = ["lokobridge", "omniloko", "kokoloko", "novoloko", "protocol-v1"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Typing :: Typed"
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/NovoLokoLabs/lokobridge-client"
+Source = "https://github.com/NovoLokoLabs/lokobridge-client"
+Issues = "https://github.com/NovoLokoLabs/lokobridge-client/issues"
+Documentation = "https://pypi.org/project/lokobridge-client/"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["lokobridge_client*"]
+
+[tool.setuptools.package-data]
+lokobridge_client = ["py.typed", "protocol-metadata.json"]
+
+[tool.lokobridge]
+protocol-major = 1
+protocol-minor = 0
+capabilities-revision = 1

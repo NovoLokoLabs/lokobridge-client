@@ -1,0 +1,7 @@
+{
+  "code": "invalid_request",
+  "message": "The request payload is invalid.",
+  "retryable": false,
+  "diagnosticId": "diag-001",
+  "requestId": "request-speech-001"
+}

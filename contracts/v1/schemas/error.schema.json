@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NovoLokoLabs/LokoBridge/contracts/v1/schemas/error.schema.json",
+  "title": "Structured error",
+  "type": "object",
+  "required": ["code", "message", "retryable", "diagnosticId", "requestId"],
+  "properties": {
+    "code": { "type": "string", "minLength": 1 },
+    "message": { "type": "string", "minLength": 1 },
+    "retryable": { "type": "boolean" },
+    "diagnosticId": { "type": "string", "minLength": 1 },
+    "requestId": { "type": "string", "minLength": 1 }
+  },
+  "additionalProperties": true
+}
