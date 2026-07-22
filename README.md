@@ -43,6 +43,6 @@ This repository contains public package source, approved protocol metadata, test
 
 ## Licence
 
-Copyright (c) 2026 NovoLokoLabs. All rights reserved. Source visibility does not make this project open source or grant permission to copy, modify or redistribute it. See [LICENSE](LICENSE).
+Copyright (c) 2026 NovoLokoLabs. All rights reserved. The package is source-visible, not open source. Its limited licence permits downloading, installing, executing, and using unmodified copies for lawful LokoBridge interoperability; modification and redistribution remain prohibited. See [LICENSE](LICENSE).
 
 Issues: https://github.com/NovoLokoLabs/lokobridge-client/issues

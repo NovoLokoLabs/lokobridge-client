@@ -1,8 +1,27 @@
+LokoBridge Python Client Limited Use Licence
+
 Copyright (c) 2026 NovoLokoLabs. All rights reserved.
 
-No permission is granted to copy, modify, distribute, sublicense, sell, or
-create derivative works from this software except with prior written
-permission from NovoLokoLabs.
+Subject to the restrictions below, NovoLokoLabs grants you a limited,
+non-exclusive, non-transferable, revocable permission to download, install,
+execute, and use unmodified copies of the lokobridge-client Python package
+solely for lawful interoperability with LokoBridge-compatible software.
 
-This repository defines an interoperability contract. Software, models and
-media used by implementations remain subject to their own licences and terms.
+You may not modify, adapt, translate, create derivative works from,
+redistribute, sublicense, sell, rent, lease, repackage, or otherwise make the
+package or any part of it available to another person. You may not remove,
+obscure, or alter copyright, licence, attribution, or other proprietary
+notices.
+
+This licence grants no rights in any model, voice, media, application, host
+implementation, trademark, or other NovoLokoLabs product or asset. Those
+items, if separately provided, are governed by their own terms.
+
+THE PACKAGE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE, TITLE, AND NON-INFRINGEMENT. TO THE MAXIMUM EXTENT PERMITTED BY LAW,
+NOVOLOKOLABS IS NOT LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING
+FROM OR RELATED TO THE PACKAGE OR ITS USE.
+
+Source visibility does not make this package open source. Except for the
+limited permission stated above, no rights are granted.

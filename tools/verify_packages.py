@@ -48,6 +48,14 @@ PYTHON_DIST_INFO_FILES = {
     f"lokobridge_client-{VERSION}.dist-info/top_level.txt",
     f"lokobridge_client-{VERSION}.dist-info/RECORD",
 }
+PUBLIC_LICENSE_MARKERS = (
+    b"download, install,\nexecute, and use unmodified copies",
+    b"create derivative works",
+    b"redistribute, sublicense, sell",
+    b"grants no rights in any model, voice, media, application, host",
+    b'PROVIDED "AS IS", WITHOUT WARRANTY',
+    b"Source visibility does not make this package open source",
+)
 SDIST_ROOT_FILES = {
     "CHANGELOG.md",
     "LICENSE",
@@ -205,14 +213,22 @@ def verify_python(directory: Path) -> list[Path]:
         )
         if not allowed:
             raise RuntimeError(f"Unexpected Python source-distribution entry: {relative}")
-    provenance = f"lokobridge_client-{VERSION}/SOURCE_PROVENANCE.json"
-    if provenance not in source_files:
-        raise RuntimeError("Python source distribution is missing SOURCE_PROVENANCE.json.")
     suffix = f"lokobridge_client-{VERSION}/contracts/v1/lokobridge.openapi.yaml"
     if suffix not in source_files:
         raise RuntimeError("Python source distribution is missing the OpenAPI contract.")
     if not any(name.endswith("/contracts/v1/examples/discovery.json") for name in source_files):
         raise RuntimeError("Python source distribution is missing golden fixtures.")
+    provenance = f"lokobridge_client-{VERSION}/SOURCE_PROVENANCE.json"
+    if "SOURCE_PROVENANCE.json" in SDIST_ROOT_FILES and provenance not in source_files:
+        raise RuntimeError("Python source distribution is missing SOURCE_PROVENANCE.json.")
+    if provenance in source_files:
+        sdist_license = source_files[f"lokobridge_client-{VERSION}/LICENSE"]
+        wheel_license = wheel_files[f"lokobridge_client-{VERSION}.dist-info/licenses/LICENSE"]
+        if sdist_license != wheel_license:
+            raise RuntimeError("Public wheel and source distribution licences do not match.")
+        for marker in PUBLIC_LICENSE_MARKERS:
+            if marker not in sdist_license:
+                raise RuntimeError(f"Public package licence is missing required term: {marker!r}")
     return [wheel, sdist]
 
 

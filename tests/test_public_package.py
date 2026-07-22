@@ -58,6 +58,24 @@ class PublicPackageTests(unittest.TestCase):
         }
         self.assertEqual(actual, provenance["files"])
 
+    def test_public_license_grants_only_unmodified_interoperability_use(self) -> None:
+        license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+        for permitted in ("download", "install", "execute", "use unmodified copies", "lawful interoperability"):
+            self.assertIn(permitted, license_text)
+        for prohibited in (
+            "may not modify",
+            "create derivative works",
+            "redistribute",
+            "sublicense",
+            "sell",
+            "repackage",
+            "remove,\nobscure, or alter",
+        ):
+            self.assertIn(prohibited, license_text)
+        self.assertIn("grants no rights in any model, voice, media, application, host", license_text)
+        self.assertIn('PROVIDED "AS IS", WITHOUT WARRANTY', license_text)
+        self.assertIn("Source visibility does not make this package open source", license_text)
+
     def test_workflows_are_pinned_and_release_is_tag_only(self) -> None:
         workflows = list((ROOT / ".github" / "workflows").glob("*.yml"))
         self.assertEqual({"ci.yml", "release.yml"}, {path.name for path in workflows})
@@ -69,6 +87,8 @@ class PublicPackageTests(unittest.TestCase):
         release = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
         self.assertIn('- "python-v*"', release)
         self.assertIn('test "$GITHUB_REF_NAME" = "python-v1.0.0"', release)
+        self.assertIn("git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main", release)
+        self.assertIn('test "$(git rev-parse origin/main)" = "$GITHUB_SHA"', release)
         self.assertNotIn("pull_request:", release)
         self.assertNotIn("workflow_dispatch:", release)
         self.assertIn("name: pypi", release)
@@ -76,8 +96,14 @@ class PublicPackageTests(unittest.TestCase):
         self.assertNotIn("PYPI_" + "API_TOKEN", release)
         self.assertNotIn("password:", release)
         self.assertNotIn("username:", release)
+        self.assertEqual(1, release.count("actions/upload-artifact@"))
+        self.assertIn("name: lokobridge-client-1.0.0-release", release)
+        self.assertIn("dist/dist-sha256.txt", release)
         publish = release.split("\n  publish:\n", 1)[1]
         self.assertNotIn("python -m build", publish)
+        self.assertIn("sha256sum --check dist-sha256.txt", publish)
+        self.assertLess(publish.index("sha256sum --check"), publish.index("pypa/gh-action-pypi-publish@"))
+        self.assertIn("packages-dir: release-artifact", publish)
 
     def test_public_tree_contains_no_sensitive_or_unrelated_material(self) -> None:
         forbidden_paths = {".env", "endpoint-v1.json", "omnivoice_worker.py"}

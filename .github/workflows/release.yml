@@ -33,6 +33,8 @@ jobs:
           test "$GITHUB_REF_TYPE" = "tag"
           test "$GITHUB_REF_NAME" = "python-v1.0.0"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
           git diff --exit-code --
 
       - name: Set up Python 3.11
@@ -78,23 +80,18 @@ jobs:
 
       - name: Generate SHA-256 checksums
         shell: bash
-        run: sha256sum dist/*.whl dist/*.tar.gz | tee dist-sha256.txt
+        run: |
+          cd dist
+          sha256sum *.whl *.tar.gz | tee dist-sha256.txt
 
-      - name: Upload exact audited distributions
+      - name: Upload exact audited release artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: lokobridge-client-1.0.0-distributions
+          name: lokobridge-client-1.0.0-release
           path: |
             dist/*.whl
             dist/*.tar.gz
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload SHA-256 checksums
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: lokobridge-client-1.0.0-sha256
-          path: dist-sha256.txt
+            dist/dist-sha256.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -110,15 +107,21 @@ jobs:
       id-token: write
 
     steps:
-      - name: Download previously audited distributions
+      - name: Download previously audited release artifact
         uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
         with:
-          name: lokobridge-client-1.0.0-distributions
-          path: dist
+          name: lokobridge-client-1.0.0-release
+          path: release-artifact
+
+      - name: Verify audited distribution checksums
+        shell: bash
+        run: |
+          cd release-artifact
+          sha256sum --check dist-sha256.txt
 
       - name: Publish with PyPI Trusted Publishing
         uses: pypa/gh-action-pypi-publish@ba38be9e461d3875417946c167d0b5f3d385a247 # v1.14.1
         with:
-          packages-dir: dist
+          packages-dir: release-artifact
           attestations: true
           print-hash: true

@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import re
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable, Mapping
 from typing import Any
@@ -22,6 +24,11 @@ from .models import (
 
 Transport = Callable[[str, str, Mapping[str, str], bytes | None, float], tuple[int, Mapping[str, str], bytes]]
 
+_MAX_JSON_RESPONSE_BYTES = 4 * 1024 * 1024
+_MAX_AUDIO_RESPONSE_BYTES = 256 * 1024 * 1024
+_REDIRECT_STATUSES = frozenset({301, 302, 303, 307, 308})
+_SAFE_ERROR_IDENTIFIER = re.compile(r"[A-Za-z0-9_.-]{1,128}\Z")
+
 
 class LokoBridgeClient:
     def __init__(
@@ -34,7 +41,8 @@ class LokoBridgeClient:
             raise ProtocolError("LokoBridge must use the canonical 127.0.0.1 v1 base URL.")
         self._base_url = discovery.base_url
         self._token = discovery.bearer_token
-        self._transport = transport or _urllib_transport
+        self._instance_id = discovery.instance_id
+        self._transport = transport or _DefaultUrllibTransport(discovery.port)
         self._metadata_timeout = metadata_timeout
 
     def health(self) -> Mapping[str, Any]:
@@ -102,8 +110,8 @@ class LokoBridgeClient:
         _, _, payload = self._request(method, path, body, headers, timeout, authenticate)
         try:
             value = json.loads(payload)
-        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-            raise ProtocolError(f"LokoBridge returned invalid JSON: {exc}") from exc
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise ProtocolError("LokoBridge returned invalid JSON.") from None
         if not isinstance(value, dict):
             raise ProtocolError("LokoBridge JSON response must be an object.")
         return value
@@ -138,18 +146,162 @@ class LokoBridgeClient:
                 "unavailable",
                 "unavailable",
             )
+        else:
+            safe_code = _safe_error_identifier(error.code, self._token, self._instance_id)
+            if safe_code == "unavailable":
+                safe_code = "invalid_error_response"
+            error = StructuredError(
+                safe_code,
+                f"LokoBridge request failed with error code '{safe_code}'.",
+                error.retryable,
+                _safe_error_identifier(error.diagnostic_id, self._token, self._instance_id),
+                _safe_error_identifier(error.request_id, self._token, self._instance_id),
+            )
         raise BridgeApiError(status, error)
 
 
-def _urllib_transport(
-    method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float
-) -> tuple[int, Mapping[str, str], bytes]:
-    request = urllib.request.Request(url, data=body, headers=dict(headers), method=method)
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, file_pointer, code, message, headers, new_url):  # noqa: ANN001
+        return None
+
+
+class _DefaultUrllibTransport:
+    def __init__(self, expected_port: int) -> None:
+        self._expected_port = expected_port
+        self._opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}),
+            _NoRedirectHandler(),
+        )
+
+    def __call__(
+        self,
+        method: str,
+        url: str,
+        headers: Mapping[str, str],
+        body: bytes | None,
+        timeout: float,
+    ) -> tuple[int, Mapping[str, str], bytes]:
+        parsed = _validate_request_url(url, self._expected_port)
+        request = urllib.request.Request(url, data=body, headers=dict(headers), method=method)
+        try:
+            response = self._opener.open(request, timeout=timeout)
+        except urllib.error.HTTPError as exc:
+            try:
+                if exc.code in _REDIRECT_STATUSES:
+                    raise ProtocolError("LokoBridge redirects are prohibited.")
+                response_headers = dict(exc.headers.items()) if exc.headers is not None else {}
+                payload = _read_bounded(exc, response_headers, _MAX_JSON_RESPONSE_BYTES)
+                return exc.code, response_headers, payload
+            finally:
+                exc.close()
+        except (urllib.error.URLError, OSError, ValueError):
+            raise ProtocolError("LokoBridge request failed.") from None
+
+        with response:
+            status = response.status
+            if status in _REDIRECT_STATUSES:
+                raise ProtocolError("LokoBridge redirects are prohibited.")
+            response_headers = dict(response.headers.items())
+            is_audio = _is_audio_path(parsed.path)
+            if is_audio:
+                _validate_audio_content_type(response.headers)
+            payload = _read_bounded(
+                response,
+                response.headers,
+                _MAX_AUDIO_RESPONSE_BYTES if is_audio else _MAX_JSON_RESPONSE_BYTES,
+            )
+            if is_audio:
+                _validate_wav(payload)
+            return status, response_headers, payload
+
+
+def _validate_request_url(url: str, expected_port: int) -> urllib.parse.SplitResult:
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return response.status, dict(response.headers.items()), response.read()
-    except urllib.error.HTTPError as exc:
-        return exc.code, dict(exc.headers.items()), exc.read()
+        parsed = urllib.parse.urlsplit(url)
+        port = parsed.port
+    except ValueError:
+        raise ProtocolError("LokoBridge request URL is invalid.") from None
+    expected_netloc = f"127.0.0.1:{expected_port}"
+    decoded_path = urllib.parse.unquote(parsed.path)
+    path_segments = decoded_path.split("/")
+    if (
+        parsed.scheme != "http"
+        or parsed.hostname != "127.0.0.1"
+        or port != expected_port
+        or parsed.netloc != expected_netloc
+        or parsed.username is not None
+        or parsed.password is not None
+        or bool(parsed.query)
+        or bool(parsed.fragment)
+        or not parsed.path.startswith(BASE_PATH)
+        or parsed.path == BASE_PATH
+        or "\\" in decoded_path
+        or "" in path_segments[4:]
+        or any(segment in {".", ".."} for segment in path_segments)
+    ):
+        raise ProtocolError("LokoBridge request URL is outside the canonical loopback v1 endpoint.")
+    return parsed
+
+
+def _read_bounded(stream, headers: Mapping[str, str], limit: int) -> bytes:  # noqa: ANN001
+    content_length = _header_value(headers, "Content-Length")
+    if content_length not in (None, "", False):
+        try:
+            declared_length = int(content_length, 10)
+        except (TypeError, ValueError):
+            raise ProtocolError("LokoBridge returned an invalid Content-Length.") from None
+        if declared_length < 0:
+            raise ProtocolError("LokoBridge returned an invalid Content-Length.")
+        if declared_length > limit:
+            raise ProtocolError("LokoBridge response exceeds the permitted size.")
+    payload = bytearray()
+    while len(payload) <= limit:
+        chunk = stream.read(min(64 * 1024, limit + 1 - len(payload)))
+        if not chunk:
+            break
+        payload.extend(chunk)
+    if len(payload) > limit:
+        raise ProtocolError("LokoBridge response exceeds the permitted size.")
+    return bytes(payload)
+
+
+def _header_value(headers: Mapping[str, str], name: str) -> str | None:
+    lowered = name.lower()
+    for key, value in headers.items():
+        if key.lower() == lowered:
+            return value
+    return None
+
+
+def _is_audio_path(path: str) -> bool:
+    relative = path.removeprefix(BASE_PATH)
+    parts = relative.split("/")
+    return len(parts) == 3 and parts[0] == "jobs" and bool(parts[1]) and parts[2] == "audio"
+
+
+def _validate_audio_content_type(headers: Mapping[str, str]) -> None:
+    value = _header_value(headers, "Content-Type")
+    media_type = value.split(";", 1)[0].strip().lower() if value else ""
+    if media_type != "audio/wav":
+        raise ProtocolError("LokoBridge audio response must use Content-Type audio/wav.")
+
+
+def _validate_wav(payload: bytes) -> None:
+    if len(payload) < 12 or payload[:4] != b"RIFF" or payload[8:12] != b"WAVE":
+        raise ProtocolError("LokoBridge returned invalid WAV audio.")
+
+
+def _redact_sensitive(value: str, *sensitive_values: str) -> str:
+    result = value
+    for sensitive in sensitive_values:
+        if sensitive:
+            result = result.replace(sensitive, "[redacted]")
+    return result
+
+
+def _safe_error_identifier(value: str, *sensitive_values: str) -> str:
+    result = _redact_sensitive(value, *sensitive_values)
+    return result if _SAFE_ERROR_IDENTIFIER.fullmatch(result) else "unavailable"
 
 
 def _encode_json(value: Mapping[str, Any]) -> bytes:
