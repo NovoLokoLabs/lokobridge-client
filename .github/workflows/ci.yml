@@ -1,0 +1,96 @@
+name: Python package CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-build-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install validation and packaging tools
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run Python tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Validate OpenAPI, schemas and fixtures
+        run: python tools/validate_contract.py
+
+      - name: Build wheel and source distribution
+        run: python -m build
+
+      - name: Audit package contents, metadata, paths and secrets
+        run: python tools/verify_packages.py --python-dir dist
+
+      - name: Check package metadata
+        run: python -m twine check dist/*
+
+      - name: Install and validate wheel outside the repository
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/lokobridge-wheel-smoke"
+          "$RUNNER_TEMP/lokobridge-wheel-smoke/bin/python" -m pip install --no-index --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/lokobridge-wheel-smoke/bin/python" -I - <<'PY'
+          from importlib import metadata
+          import lokobridge_client
+
+          distribution = metadata.distribution("lokobridge-client")
+          assert lokobridge_client.__version__ == "1.0.0"
+          assert lokobridge_client.__protocol_version__ == "1.0"
+          assert not distribution.requires
+          assert "site-packages" in lokobridge_client.__file__.replace("\\", "/")
+          print("VERIFIED installed lokobridge-client 1.0.0 with no runtime dependencies")
+          PY
+
+      - name: Verify changed-file whitespace
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          zero_sha=0000000000000000000000000000000000000000
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            git diff --check "$PR_BASE_SHA" "$PR_HEAD_SHA" --
+          elif [[ -z "$BEFORE_SHA" || "$BEFORE_SHA" == "$zero_sha" ]]; then
+            git show --check --format= "$HEAD_SHA" --
+          else
+            git diff --check "$BEFORE_SHA" "$HEAD_SHA" --
+          fi
+
+      - name: Generate SHA-256 checksums
+        shell: bash
+        run: sha256sum dist/*.whl dist/*.tar.gz | tee dist-sha256.txt
+
+      - name: Upload audited distributions
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: lokobridge-client-1.0.0-ci-distributions
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist-sha256.txt
+          if-no-files-found: error
+          retention-days: 14

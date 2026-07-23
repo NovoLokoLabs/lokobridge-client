@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NovoLokoLabs/LokoBridge/contracts/v1/schemas/profile.schema.json",
+  "title": "Current OmniLoko profile",
+  "type": "object",
+  "required": ["profileId", "displayName"],
+  "properties": {
+    "profileId": { "type": "string", "minLength": 1 },
+    "displayName": { "type": "string", "minLength": 1 },
+    "language": { "type": ["string", "null"] },
+    "presetId": { "type": ["string", "null"] },
+    "settings": { "type": "object", "additionalProperties": true }
+  },
+  "additionalProperties": true
+}

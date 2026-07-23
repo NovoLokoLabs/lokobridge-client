@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NovoLokoLabs/LokoBridge/contracts/v1/schemas/health.schema.json",
+  "title": "Health response",
+  "type": "object",
+  "required": ["status", "protocolMajor", "protocolMinor", "instanceId"],
+  "properties": {
+    "status": { "const": "ok" },
+    "protocolMajor": { "type": "integer", "minimum": 1 },
+    "protocolMinor": { "type": "integer", "minimum": 0 },
+    "instanceId": { "type": "string", "format": "uuid" }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,10 @@
+{
+  "id": "job-002",
+  "requestId": "request-speech-002",
+  "kind": "speech",
+  "state": "queued",
+  "createdAtUtc": "2026-07-22T01:03:00Z",
+  "updatedAtUtc": "2026-07-22T01:03:00Z",
+  "futureOptionalField": "clients must ignore this",
+  "futureObject": { "revision": 2 }
+}

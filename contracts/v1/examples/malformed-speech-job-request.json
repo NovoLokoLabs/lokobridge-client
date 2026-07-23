@@ -1,0 +1,6 @@
+{
+  "clientName": "KokoLoko",
+  "clientVersion": "0.26.0",
+  "requestId": "request-malformed-001",
+  "text": "This fixture deliberately omits voice."
+}

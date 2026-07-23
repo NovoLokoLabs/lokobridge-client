@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NovoLokoLabs/LokoBridge/contracts/v1/schemas/discovery.schema.json",
+  "title": "LokoBridge endpoint discovery document",
+  "type": "object",
+  "required": [
+    "protocolMajor",
+    "protocolMinor",
+    "capabilitiesRevision",
+    "port",
+    "pid",
+    "instanceId",
+    "bearerToken",
+    "startedAtUtc"
+  ],
+  "properties": {
+    "protocolMajor": { "type": "integer", "minimum": 1 },
+    "protocolMinor": { "type": "integer", "minimum": 0 },
+    "capabilitiesRevision": { "type": "integer", "minimum": 1 },
+    "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+    "pid": { "type": "integer", "minimum": 1 },
+    "instanceId": { "type": "string", "format": "uuid" },
+    "bearerToken": { "type": "string", "minLength": 32 },
+    "startedAtUtc": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": true
+}

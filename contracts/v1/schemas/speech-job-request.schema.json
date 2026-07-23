@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NovoLokoLabs/LokoBridge/contracts/v1/schemas/speech-job-request.schema.json",
+  "title": "Speech job request",
+  "type": "object",
+  "required": ["clientName", "clientVersion", "requestId", "text", "voice"],
+  "properties": {
+    "clientName": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "clientVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "text": { "type": "string", "minLength": 1, "maxLength": 20000 },
+    "language": { "type": ["string", "null"] },
+    "normalizeLoudness": { "type": "boolean", "default": false },
+    "voice": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind", "presetId"],
+          "properties": {
+            "kind": { "const": "preset" },
+            "presetId": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind", "referenceAssetId"],
+          "properties": {
+            "kind": { "const": "reference" },
+            "referenceAssetId": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["kind"],
+          "properties": { "kind": { "const": "profile-current" } },
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "additionalProperties": false
+}

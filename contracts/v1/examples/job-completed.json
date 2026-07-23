@@ -1,0 +1,10 @@
+{
+  "id": "job-001",
+  "requestId": "request-speech-001",
+  "kind": "speech",
+  "state": "completed",
+  "createdAtUtc": "2026-07-22T01:02:04Z",
+  "updatedAtUtc": "2026-07-22T01:02:14Z",
+  "progress": 1.0,
+  "audioAvailable": true
+}

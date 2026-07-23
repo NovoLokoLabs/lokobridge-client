@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NovoLokoLabs/LokoBridge/contracts/v1/schemas/reference-asset.schema.json",
+  "title": "Uploaded reference asset",
+  "type": "object",
+  "required": ["assetId", "mimeType", "sizeBytes", "expiresAtUtc"],
+  "properties": {
+    "assetId": { "type": "string", "minLength": 1 },
+    "mimeType": { "type": "string", "enum": ["audio/wav", "audio/x-wav", "audio/flac", "audio/mpeg", "audio/ogg", "audio/webm"] },
+    "sizeBytes": { "type": "integer", "minimum": 1, "maximum": 52428800 },
+    "expiresAtUtc": { "type": "string", "format": "date-time" }
+  },
+  "additionalProperties": true
+}

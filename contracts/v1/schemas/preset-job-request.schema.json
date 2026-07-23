@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/NovoLokoLabs/LokoBridge/contracts/v1/schemas/preset-job-request.schema.json",
+  "title": "Create voice preset job request",
+  "type": "object",
+  "required": ["clientName", "clientVersion", "requestId", "referenceAssetId", "displayName"],
+  "properties": {
+    "clientName": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "clientVersion": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "referenceAssetId": { "type": "string", "minLength": 1 },
+    "displayName": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "language": { "type": ["string", "null"] }
+  },
+  "additionalProperties": false
+}

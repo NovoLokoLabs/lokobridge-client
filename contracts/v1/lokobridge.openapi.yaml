@@ -1,0 +1,293 @@
+openapi: 3.1.0
+info:
+  title: LokoBridge
+  version: 1.0.0
+  description: |
+    Local, native IPC contract for the NovoLoko ecosystem. The canonical host is
+    OmniLoko. A conforming host MUST listen only on 127.0.0.1, MUST NOT enable
+    CORS, and MUST reject every request containing an Origin header. The bearer
+    token from the per-user discovery document is required except on /health.
+
+    Protocol 1.x changes are additive. Clients must ignore unknown optional
+    response fields and negotiate named capabilities before using optional
+    behavior. Breaking changes require a new major URL path.
+x-lokobridge-protocol:
+  major: 1
+  minor: 0
+  capabilitiesRevision: 1
+x-lokobridge-discovery:
+  path: '%LOCALAPPDATA%\OmniLoko\Bridge\endpoint-v1.json'
+  atomicWriteRequired: true
+  currentWindowsUserOnly: true
+  requiredFields:
+    - protocolMajor
+    - protocolMinor
+    - capabilitiesRevision
+    - port
+    - pid
+    - instanceId
+    - bearerToken
+    - startedAtUtc
+x-lokobridge-security:
+  corsEnabled: false
+  rejectOriginHeader: true
+  bindAddresses: [127.0.0.1]
+servers:
+  - url: http://127.0.0.1:{port}/lokobridge/v1
+    variables:
+      port:
+        default: "43117"
+        description: Ephemeral port read from endpoint-v1.json; the default is illustrative only.
+security:
+  - BearerAuth: []
+tags:
+  - name: Discovery
+  - name: Voice
+  - name: Jobs
+paths:
+  /health:
+    get:
+      tags: [Discovery]
+      operationId: getHealth
+      security: []
+      responses:
+        "200":
+          description: The local host is accepting requests.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/health.schema.json
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /capabilities:
+    get:
+      tags: [Discovery]
+      operationId: getCapabilities
+      responses:
+        "200":
+          description: Version, feature and limit negotiation data.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/capabilities.schema.json
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /profile/current:
+    get:
+      tags: [Voice]
+      operationId: getCurrentProfile
+      responses:
+        "200":
+          description: Current OmniLoko profile fields exposed by the bridge.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/profile.schema.json
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /presets:
+    get:
+      tags: [Voice]
+      operationId: listPresets
+      responses:
+        "200":
+          description: Reusable OmniLoko .pt voice presets. Paths are never exposed.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/presets.schema.json
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /assets/reference:
+    post:
+      tags: [Voice]
+      operationId: uploadReferenceAsset
+      parameters:
+        - name: X-LokoBridge-Request-Id
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+        - name: X-LokoBridge-Client-Name
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128 }
+        - name: X-LokoBridge-Client-Version
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 64 }
+      requestBody:
+        required: true
+        content:
+          audio/wav: { schema: { type: string, format: binary, maxLength: 52428800 } }
+          audio/x-wav: { schema: { type: string, format: binary, maxLength: 52428800 } }
+          audio/flac: { schema: { type: string, format: binary, maxLength: 52428800 } }
+          audio/mpeg: { schema: { type: string, format: binary, maxLength: 52428800 } }
+          audio/ogg: { schema: { type: string, format: binary, maxLength: 52428800 } }
+          audio/webm: { schema: { type: string, format: binary, maxLength: 52428800 } }
+      responses:
+        "201":
+          description: Temporary reference asset accepted.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/reference-asset.schema.json
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedMediaType" }
+  /jobs/speech:
+    post:
+      tags: [Jobs]
+      operationId: createSpeechJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/speech-job-request.schema.json
+      responses:
+        "202":
+          description: Speech generation was queued.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/job.schema.json
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /jobs/preset:
+    post:
+      tags: [Jobs]
+      operationId: createPresetJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./schemas/preset-job-request.schema.json
+      responses:
+        "202":
+          description: Preset creation was queued.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/job.schema.json
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /jobs/{id}:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      tags: [Jobs]
+      operationId: getJob
+      responses:
+        "200":
+          description: Current job state.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/job.schema.json
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "410": { $ref: "#/components/responses/Gone" }
+    delete:
+      tags: [Jobs]
+      operationId: cancelJob
+      responses:
+        "200":
+          description: Cancellation result, including idempotent repeat cancellation.
+          content:
+            application/json:
+              schema:
+                $ref: ./schemas/cancellation.schema.json
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /jobs/{id}/audio:
+    parameters:
+      - $ref: "#/components/parameters/JobId"
+    get:
+      tags: [Jobs]
+      operationId: getJobAudio
+      responses:
+        "200":
+          description: Completed speech job output in WAV format.
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              description: Safe, host-generated attachment filename.
+          content:
+            audio/wav:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "410": { $ref: "#/components/responses/Gone" }
+  /events:
+    get:
+      tags: [Jobs]
+      operationId: streamJobEvents
+      responses:
+        "200":
+          description: |
+            Server-sent events. Events are advisory; clients must recover by
+            polling job state after disconnect. Event data uses the job schema.
+          content:
+            text/event-stream:
+              schema: { type: string }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    JobId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 128 }
+  schemas:
+    StructuredError:
+      $ref: ./schemas/error.schema.json
+  responses:
+    BadRequest:
+      description: Malformed or semantically invalid request.
+      content:
+        application/json:
+          schema: { $ref: ./schemas/error.schema.json }
+    Unauthorized:
+      description: Bearer token missing or invalid.
+      content:
+        application/json:
+          schema: { $ref: ./schemas/error.schema.json }
+    NotFound:
+      description: Resource was not found.
+      content:
+        application/json:
+          schema: { $ref: ./schemas/error.schema.json }
+    Conflict:
+      description: Request conflicts with current job or host state.
+      content:
+        application/json:
+          schema: { $ref: ./schemas/error.schema.json }
+    Gone:
+      description: Resource expired and was removed.
+      content:
+        application/json:
+          schema: { $ref: ./schemas/error.schema.json }
+    PayloadTooLarge:
+      description: Reference upload exceeds 52,428,800 bytes.
+      content:
+        application/json:
+          schema: { $ref: ./schemas/error.schema.json }
+    UnsupportedMediaType:
+      description: Reference audio MIME type is not supported.
+      content:
+        application/json:
+          schema: { $ref: ./schemas/error.schema.json }
+    TooManyRequests:
+      description: The bounded shared queue is full.
+      content:
+        application/json:
+          schema: { $ref: ./schemas/error.schema.json }

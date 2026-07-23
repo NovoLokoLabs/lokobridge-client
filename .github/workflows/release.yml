@@ -1,0 +1,137 @@
+name: PyPI trusted release
+
+on:
+  push:
+    tags:
+      - "python-v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pypi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-test-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out exact tag commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify first-release tag and source identity
+        shell: bash
+        run: |
+          test "$GITHUB_REF_TYPE" = "tag"
+          test "$GITHUB_REF_NAME" = "python-v1.0.0"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          test "$(git rev-parse origin/main)" = "$GITHUB_SHA"
+          git diff --exit-code --
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install validation and packaging tools
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run Python tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Validate OpenAPI, schemas and fixtures
+        run: python tools/validate_contract.py
+
+      - name: Build wheel and source distribution
+        run: python -m build
+
+      - name: Audit package contents, metadata, paths and secrets
+        run: python tools/verify_packages.py --python-dir dist
+
+      - name: Check package metadata
+        run: python -m twine check dist/*
+
+      - name: Verify installed wheel outside the repository
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/lokobridge-wheel-smoke"
+          "$RUNNER_TEMP/lokobridge-wheel-smoke/bin/python" -m pip install --no-index --no-deps dist/*.whl
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/lokobridge-wheel-smoke/bin/python" -I - <<'PY'
+          from importlib import metadata
+          import lokobridge_client
+
+          distribution = metadata.distribution("lokobridge-client")
+          assert lokobridge_client.__version__ == "1.0.0"
+          assert lokobridge_client.__protocol_version__ == "1.0"
+          assert not distribution.requires
+          print("VERIFIED installed lokobridge-client 1.0.0 with no runtime dependencies")
+          PY
+
+      - name: Prepare immutable release artifact
+        shell: bash
+        run: |
+          mkdir -p release-artifact/packages
+          cp dist/*.whl dist/*.tar.gz release-artifact/packages/
+          cd release-artifact
+          sha256sum packages/*.whl packages/*.tar.gz | tee dist-sha256.txt
+
+      - name: Upload exact audited release artifact
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: lokobridge-client-1.0.0-release
+          path: release-artifact/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: build-test-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/lokobridge-client/
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Download previously audited release artifact
+        uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          name: lokobridge-client-1.0.0-release
+          path: release-artifact
+
+      - name: Verify audited distribution checksums
+        shell: bash
+        run: |
+          cd release-artifact
+          sha256sum --check dist-sha256.txt
+
+      - name: Verify exact publishable package set
+        shell: bash
+        run: |
+          cd release-artifact
+          test -d packages
+          test "$(find packages -mindepth 1 -maxdepth 1 -type f | wc -l)" -eq 2
+          test "$(find packages -mindepth 1 -maxdepth 1 -type f -name '*.whl' | wc -l)" -eq 1
+          test "$(find packages -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz' | wc -l)" -eq 1
+          test -z "$(find packages -mindepth 1 -maxdepth 1 -type f ! -name '*.whl' ! -name '*.tar.gz' -print -quit)"
+          test -z "$(find packages -mindepth 1 -maxdepth 1 ! -type f -print -quit)"
+
+      - name: Publish with PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@ba38be9e461d3875417946c167d0b5f3d385a247 # v1.14.1
+        with:
+          packages-dir: release-artifact/packages
+          attestations: true
+          print-hash: true
