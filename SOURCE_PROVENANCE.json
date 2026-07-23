@@ -1,8 +1,8 @@
 {
-  "exportedAtUtc": "2026-07-22T20:28:50Z",
+  "exportedAtUtc": "2026-07-23T06:03:24Z",
   "files": {
     ".github/workflows/ci.yml": "640f56ab6186f4471f5cf62b82de39af04744a6c6e8eb0e3596d33869a689774",
-    ".github/workflows/release.yml": "916481eabc16bfdf23c9c7193209a2cab503b856a7fe96c3c441a075c2604c94",
+    ".github/workflows/release.yml": "f83cb331bb7022009f6d89cbc493b0d526d7449163ca21cde4c31bab1c1f6e37",
     ".gitignore": "4562985b7d951561952555ecf02a027daed8606ac87125c44e632b70076b830b",
     "CHANGELOG.md": "f9a43863f1eefa6645040809a3914ffb13fd6845e857c3c13bf0438bc5a8a58a",
     "LICENSE": "d987b9d1d529a98964a913f3ea54a0bdcd6f0ef7ddf6866b06b0b20ae9d58efc",
@@ -43,13 +43,13 @@
     "src/lokobridge_client/py.typed": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
     "tests/test_contract.py": "4ddda96fce88e158bfdb8806cb57ede2e232fcdacc3d3c75ace732baba9f1001",
     "tests/test_http_transport.py": "f4bf0c879f0fbbb05d2c8da0859eff997c34377ca1097f5e5ec488a951d24dfb",
-    "tests/test_public_package.py": "1ccefae2f427c729d8a170166b721eadbc14de6a4bece26d3c8d13efe528c01b",
+    "tests/test_public_package.py": "71d6c21c536051e9d75af327e50ddb5c208ec83fcfa7206f9407c062f7c5d6a8",
     "tools/validate_contract.py": "ca3c8476992224aa1da74d34a522a6e984a7c1314420ecd0cbb645b4d836a203",
     "tools/verify_packages.py": "f90a4b748d038bf29482d337c9fcbbea8628e5e3fc92738afa87cad2fcc858d8"
   },
   "packageName": "lokobridge-client",
   "packageVersion": "1.0.0",
   "schemaVersion": 1,
-  "sourceCommit": "d4af725a0d632660db5d4ae21e2b958dbf728ee0",
+  "sourceCommit": "00999bedceb1033ccbfce419571b9dfe39031ddf",
   "sourceRepository": "NovoLokoLabs/LokoBridge"
 }

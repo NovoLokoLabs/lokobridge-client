@@ -98,12 +98,20 @@ class PublicPackageTests(unittest.TestCase):
         self.assertNotIn("username:", release)
         self.assertEqual(1, release.count("actions/upload-artifact@"))
         self.assertIn("name: lokobridge-client-1.0.0-release", release)
-        self.assertIn("dist/dist-sha256.txt", release)
+        self.assertIn("mkdir -p release-artifact/packages", release)
+        self.assertIn("sha256sum packages/*.whl packages/*.tar.gz | tee dist-sha256.txt", release)
+        self.assertIn("path: release-artifact/", release)
+        self.assertNotIn("dist/dist-sha256.txt", release)
         publish = release.split("\n  publish:\n", 1)[1]
         self.assertNotIn("python -m build", publish)
         self.assertIn("sha256sum --check dist-sha256.txt", publish)
         self.assertLess(publish.index("sha256sum --check"), publish.index("pypa/gh-action-pypi-publish@"))
-        self.assertIn("packages-dir: release-artifact", publish)
+        self.assertIn('test "$(find packages -mindepth 1 -maxdepth 1 -type f | wc -l)" -eq 2', publish)
+        self.assertIn("-type f -name '*.whl' | wc -l)\" -eq 1", publish)
+        self.assertIn("-type f -name '*.tar.gz' | wc -l)\" -eq 1", publish)
+        self.assertIn("! -name '*.whl' ! -name '*.tar.gz' -print -quit", publish)
+        self.assertIn("packages-dir: release-artifact/packages", publish)
+        self.assertNotIn("packages-dir: release-artifact\n", publish)
 
     def test_public_tree_contains_no_sensitive_or_unrelated_material(self) -> None:
         forbidden_paths = {".env", "endpoint-v1.json", "omnivoice_worker.py"}

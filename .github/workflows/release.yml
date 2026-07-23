@@ -78,20 +78,19 @@ jobs:
           print("VERIFIED installed lokobridge-client 1.0.0 with no runtime dependencies")
           PY
 
-      - name: Generate SHA-256 checksums
+      - name: Prepare immutable release artifact
         shell: bash
         run: |
-          cd dist
-          sha256sum *.whl *.tar.gz | tee dist-sha256.txt
+          mkdir -p release-artifact/packages
+          cp dist/*.whl dist/*.tar.gz release-artifact/packages/
+          cd release-artifact
+          sha256sum packages/*.whl packages/*.tar.gz | tee dist-sha256.txt
 
       - name: Upload exact audited release artifact
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: lokobridge-client-1.0.0-release
-          path: |
-            dist/*.whl
-            dist/*.tar.gz
-            dist/dist-sha256.txt
+          path: release-artifact/
           if-no-files-found: error
           retention-days: 14
 
@@ -119,9 +118,20 @@ jobs:
           cd release-artifact
           sha256sum --check dist-sha256.txt
 
+      - name: Verify exact publishable package set
+        shell: bash
+        run: |
+          cd release-artifact
+          test -d packages
+          test "$(find packages -mindepth 1 -maxdepth 1 -type f | wc -l)" -eq 2
+          test "$(find packages -mindepth 1 -maxdepth 1 -type f -name '*.whl' | wc -l)" -eq 1
+          test "$(find packages -mindepth 1 -maxdepth 1 -type f -name '*.tar.gz' | wc -l)" -eq 1
+          test -z "$(find packages -mindepth 1 -maxdepth 1 -type f ! -name '*.whl' ! -name '*.tar.gz' -print -quit)"
+          test -z "$(find packages -mindepth 1 -maxdepth 1 ! -type f -print -quit)"
+
       - name: Publish with PyPI Trusted Publishing
         uses: pypa/gh-action-pypi-publish@ba38be9e461d3875417946c167d0b5f3d385a247 # v1.14.1
         with:
-          packages-dir: release-artifact
+          packages-dir: release-artifact/packages
           attestations: true
           print-hash: true
